@@ -53,6 +53,7 @@ from app.models.agent_automation import AgentAutomationRule
 from app.models.agent_briefing import AgentDailyBriefing
 from app.models.agent_weekly_review import AgentWeeklyReview
 from app.models.agent_inbox import AgentInboxItem
+from app.models.agent_proposal import AgentActionProposal
 
 __all__ = [
     "Base",
@@ -111,6 +112,7 @@ __all__ = [
     "LearningGoal",
     "LearningPlanItem",
     "AgentInboxItem",
+    "AgentActionProposal",
     "AgentAutomationRule",
     "AgentDailyBriefing",
     "AgentWeeklyReview",

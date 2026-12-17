@@ -18,6 +18,7 @@ from app.services.agent_automation_service import AgentAutomationService
 from app.services.agent_weekly_review_service import AgentWeeklyReviewService
 from app.services.agent_briefing_service import AgentBriefingService
 from app.services.agent_inbox_service import AgentInboxService
+from app.services.agent_proposal_service import AgentActionProposalService
 from app.services.announcement_service import AnnouncementService
 from app.services.audit_service import AuditService
 from app.services.auth.auth_service import AuthService
@@ -89,6 +90,12 @@ def get_agent_automation_service(
 
 def get_agent_inbox_service(db: AsyncSession = Depends(get_db)) -> AgentInboxService:
     return AgentInboxService(db)
+
+
+def get_agent_action_proposal_service(
+    db: AsyncSession = Depends(get_db),
+) -> AgentActionProposalService:
+    return AgentActionProposalService(db)
 
 
 def get_notification_service(db: AsyncSession = Depends(get_db)) -> NotificationService:
