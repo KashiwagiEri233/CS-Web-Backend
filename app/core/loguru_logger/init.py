@@ -8,6 +8,7 @@ from loguru import logger as loguru_logger
 
 from .config import configure_logging, resolve_log_config
 from .intercept import setup_uvicorn_logging, suppress_library_logging
+from .redact import redact_record
 
 try:
     # Python 3.9+ 标准库时区支持（跨平台，无需 time.tzset）
@@ -16,28 +17,27 @@ except ImportError:  # pragma: no cover
     ZoneInfo = None  # type: ignore
 
 
-def _apply_timezone_patcher(timezone_name: str) -> None:
-    """通过 loguru patcher 把每条日志记录的时间转换为指定时区。
+def _apply_patchers(timezone_name: str) -> None:
+    """安装全局 loguru patcher：时区换算 + 敏感信息脱敏（ER-57）。
 
-    跨平台方案：使用 zoneinfo（Python 3.9+ 标准库），不依赖 time.tzset()（POSIX 专用，
-    Windows 不支持）。仅影响日志展示层；数据库仍以 UTC 存储带时区列。
+    loguru 的 ``configure(patcher=...)`` 只接受单个函数，因此两件事合并为
+    一个 patcher：每条日志记录先转换到指定时区，再统一做凭据掩码。
 
     Args:
         timezone_name: IANA 时区名（如 "Asia/Shanghai"、"UTC"）。无效则回退到 UTC。
     """
-    if ZoneInfo is None:
-        return
+    tz: tzinfo = timezone.utc
+    if ZoneInfo is not None:
+        try:
+            tz = ZoneInfo(timezone_name)
+        except Exception:
+            tz = timezone.utc
 
-    try:
-        tz: tzinfo = ZoneInfo(timezone_name)
-    except Exception:
-        tz = timezone.utc
-
-    def _timezone_patcher(record):
+    def _patcher(record):
         record["time"] = record["time"].astimezone(tz)
-        return record
+        return redact_record(record)
 
-    loguru_logger.configure(patcher=_timezone_patcher)
+    loguru_logger.configure(patcher=_patcher)
 
 
 def init_logging(settings) -> None:
@@ -50,7 +50,7 @@ def init_logging(settings) -> None:
     Args:
         settings: 应用配置实例（含 LOG_* 字段）。以参数传入，避免本模块反向依赖 config。
     """
-    _apply_timezone_patcher(getattr(settings, "TIMEZONE", "UTC"))
+    _apply_patchers(getattr(settings, "TIMEZONE", "UTC"))
 
     log_config = resolve_log_config(
         profile=settings.LOG_PROFILE,

@@ -59,6 +59,4 @@ def test_fts_condition_whitelist_contains_expected_configs():
         "simple",
         "english",
     }
-    assert all(
-        k == v for k, v in query_helpers.FTS_CONFIG_ALLOWLIST.items()
-    )
+    assert all(k == v for k, v in query_helpers.FTS_CONFIG_ALLOWLIST.items())
