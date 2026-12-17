@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.1（版本基线对齐 1.0.1；DDD api→services→repositories→models→schemas→core；FastAPI Depends；Pytest 分层覆盖率目标）
+> 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；DDD api→services→repositories→models→schemas→core；FastAPI Depends；Pytest 分层覆盖率目标）
 > Diátaxis：R（Reference · 规范参考 · 后端实现级约定 L2 唯一权威）
 > 适用读者：后端 Python 贡献者、后端 reviewer、模块 Owner、数据库迁移操作者
 > 变更触发：新增/重命名后端模块 / DDD 分层规则变更 / 测试覆盖率阈值调整 / 依赖管理工具或策略变动 / API 响应包装或错误码注册表变动 / 日志或中间件策略调整
@@ -10,6 +10,18 @@
 > **SSOT（唯一权威）声明**：本文档是 CS-Web-Backend **后端 L2 实现级约定**的唯一权威输入。跨仓通用工程约定（命名门禁、版本三源、通用安全红线、所有权矩阵）以 [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md) 为权威；实现级安全红线（鉴权/限流/密钥/异常/审计）以 [BackDoc-02-Sec.md](BackDoc-02-Sec.md) 为权威；模块契约的跨模块协作接口定义以 [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md) 为权威；深层架构决策动机与 Arc42 完整章节以 [BackDoc-01-Arch.md](BackDoc-01-Arch.md) 为权威。
 >
 > **关联索引**：后端架构总览 → [BackDoc-01-Arch.md](BackDoc-01-Arch.md)；后端安全红线 → [BackDoc-02-Sec.md](BackDoc-02-Sec.md)；模块契约 → [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md)；跨仓通用约定 → [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md)；资源域命名门禁 → [RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)
+
+---
+
+## 目录
+
+- [0. 文档速览：约束密度总表](#0-文档速览约束密度总表)
+- [1. DDD 分层实现 + 模块目录结构](#1-ddd-分层实现-模块目录结构)
+- [2. 测试分层 + 覆盖率目标 + 夹具约定](#2-测试分层-覆盖率目标-夹具约定)
+- [3. API 规范：响应包装 / 错误码注册表 / DTO 约定](#3-api-规范响应包装-错误码注册表-dto-约定)
+- [4. 依赖 / Alembic / 配置 / 环境变量规范](#4-依赖-alembic-配置-环境变量规范)
+- [5. 日志 / 异常 / 中间件 / 性能实践](#5-日志-异常-中间件-性能实践)
+- [6. 变更门禁 + Pre-commit 必查清单（Reference 型文档强制尾章）](#6-变更门禁-pre-commit-必查清单reference-型文档强制尾章)
 
 ---
 
@@ -119,9 +131,9 @@ app/{domain}/
 
 | 层 | 目录 | 测什么 | 用什么 DB | 用什么夹具 | 运行速度目标 |
 |---|---|---|---|---|---|
-| **Unit** | `tests/unit/{domain}/test_*.py` | services 业务逻辑、schemas 校验、core 工具函数（security/jwt/rate_limit）| 内存 SQLite 或 mock Session（不连真实 PG）| `mock_db`、`mock_user`、patch services 返回 | 单测 < 100ms / case，`make test` 优先跑 |
+| **Unit** | `tests/unit/{domain}/test_*.py` | services 业务逻辑、schemas 校验、core 工具函数（security/jwt/rate_limit）| 内存 SQLite 或 mock Session（不连真实 PG）| `mock_db`、`mock_user`、patch services 返回 | 单测 < 100ms / case，`pytest` 优先跑 |
 | **Integration** | `tests/integration/{domain}/test_*.py` | repositories CRUD、复杂 join 查询、Alembic 迁移 roundtrip（upgrade→downgrade）、并发写冲突 | 独立 test PG（Docker 起 `postgres:16-alpine` 或等效）| `db_session`（事务级 rollback fixture）、`migrated_db`、`test_data_{domain}` 种子数据 | ≤ 1s / case；CI 全跑 |
-| **E2E** | `tests/e2e/test_*.py` | 完整 HTTP 请求路径：`TestClient`（FastAPI）→ api → services → repositories → PG → Response；覆盖：鉴权、限流、错误码、RBAC、审计落库 | 独立 e2e PG（同 Integration，但 fixtures 不回滚、每次建+删）| `client`（TestClient）、`auth_headers_admin/member/anon`、`seed_all` | ≤ 3s / case；CI 全跑 + 发布前 `make test-e2e` MUST 全绿 |
+| **E2E** | `tests/e2e/test_*.py` | 完整 HTTP 请求路径：`TestClient`（FastAPI）→ api → services → repositories → PG → Response；覆盖：鉴权、限流、错误码、RBAC、审计落库 | 独立 e2e PG（同 Integration，但 fixtures 不回滚、每次建+删）| `client`（TestClient）、`auth_headers_admin/member/anon`、`seed_all` | ≤ 3s / case；CI 全跑 + 发布前 E2E（pytest 标记）MUST 全绿 |
 
 #### 2.2.2 覆盖率目标与阈值（pyproject.toml coverage:run）
 
@@ -369,7 +381,7 @@ DB_URL=
 4. **环境变量高敏类 MUST 用 `SecretStr`**；**MUST NOT** `print(settings.SECRET_KEY)` / `logger.info(f"... {settings.DB_PASSWORD}")`；必须 `.get_secret_value()` 显式使用。
 5. **`.env.example` MUST 与 `config.py` 字段双向 1:1 同步**；新增配置 **MUST** 同时加两处；**MUST NOT** 配置有默认值却不在 example 说明。
 6. **功能开关默认 MUST 保守**（`ENABLE_*` 默认 false，`DISABLE_*` 默认 true）；**MUST NOT** 新功能默认开启导致生产泄露。
-7. **依赖升级 MUST 最小化升级跨度**；同一 PR 不 > 3 个大版本升级；**MUST** `uv add --upgrade-package foo` 后 `make ci` 全绿。
+7. **依赖升级 MUST 最小化升级跨度**；同一 PR 不 > 3 个大版本升级；**MUST** `uv add --upgrade-package foo` 后后端 CI 检查（pytest / mypy / black / flake8）全绿。
 8. **`.env` 文件 MUST 进 `.gitignore`**；**MUST NOT** 被提交；CI / 生产通过环境变量或 secret manager 注入。
 
 **MUST NOT（禁止事项）：**
@@ -519,7 +531,7 @@ DB_URL=
 ### §6.1 通用门禁（所有后端变更适用）
 
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是本节约束文字 MUST 已同步更新
-- [ ] `make ci` 后端子仓：`make lint + make typecheck + make test + make docs-health + make gen-doc-facts` 全绿
+- [ ] 后端子仓检查全绿：pytest + mypy + black + flake8 + 根 `make check`
 - [ ] 6 行元数据头：版本号、变更日期已同步更新（若改动文档本身）
 - [ ] 跨仓同步：若改动 `/api/v1` 契约/枚举/字段，前端 BFF 与移动端 ApiClient MUST 同步 PR 已关联 / 同时提交
 - [ ] 版本三源 + Alembic：`make gen-doc-facts` 0 diff（RootEngConv §2 上位）

@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-09-13
-> 版本：1.0.1 · 七夕（Diátaxis R 类规范，模块 SSOT 权威）
+> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，模块 SSOT 权威）
 > Diátaxis：R（Reference · 回答「是什么」，提供业务模块的接口契约、配置项、不变量的权威定义；不包含可执行步骤）
 > 适用读者：后端开发者 / 前端 BFF 对接者 / 接口联调测试者；已了解后端架构
 > 变更触发：路由表变更 / 新增模块 / 配置项调整 / 不变量变更
@@ -22,13 +22,27 @@
 > - MUST 在新增/修改业务约束时同步更新本文档的不变量表（RFC 2119 关键词）
 > - 完整契约（method / path / requestBody / responses / schemas）以根仓 `openapi.baseline.json` 为准；字段约束以代码 `app/schemas/` 为准
 
-> **覆盖范围声明（2026-09-13）**：本文档**仅深度覆盖 7 个模块**，不是全部路由的清单。全后端约 20+ 路由文件 / 250+ 端点，其中 community、events、announcements、search、exam、tools 等模块的 method/path 全集**以根仓 `openapi.baseline.json`（192 path）为唯一完整清单**，本文档不重复罗列。新增模块若暂未在本报告登记，不视为违规；但已登记模块的契约表 MUST 与代码同步（见下方红线）。
+> **覆盖范围声明（2026-09-13）**：本文档**仅深度覆盖 7 个模块**，不是全部路由的清单。全后端约 20 个路由文件 / 201 个 `/api/v1` 路由，其中 community、events、announcements、search、exam、tools 等模块的 method/path 全集**以根仓 `openapi.baseline.json`（201 path）为唯一完整清单**，本文档不重复罗列。新增模块若暂未在本报告登记，不视为违规；但已登记模块的契约表 MUST 与代码同步（见下方红线）。
 
 > **文档结构**：本文档按「模块」组织，每个模块独立成节。每节包含：
 > 1. **概述**：模块职责、路由前缀、代码位置
 > 2. **接口契约**：路由 method/path/鉴权/说明
 > 3. **配置项与不变量**：环境变量、RFC 2119 约束
 > 4. **测试覆盖**：单元/集成测试文件路径
+
+---
+
+## 目录
+
+- [快速索引](#快速索引)
+- [§1 认证（Auth）](#1-认证auth)
+- [§2 用户管理（Users）](#2-用户管理users)
+- [§3 RBAC（角色 / 权限）](#3-rbac角色-权限)
+- [§4 审计日志（Audit）](#4-审计日志audit)
+- [§5 工作台（Workbench）](#5-工作台workbench)
+- [§6 学习助手（Auxilio）](#6-学习助手auxilio)
+- [§7 API 调用统计中间件（ApiUsageMiddleware）](#7-api-调用统计中间件apiusagemiddleware)
+- [Pre-commit Checklist（模块变更提交前 **MUST** 打勾）](#pre-commit-checklist模块变更提交前-must-打勾)
 
 ---
 
@@ -508,8 +522,8 @@ rule-based + LLM 可选的学习助手。SSE 流式对话；OpenAI / Anthropic �
 
 ## Pre-commit Checklist（模块变更提交前 **MUST** 打勾）
 
-- [ ] `make check-backend`（lint + type + 单测）全通过
-- [ ] 新增 / 修改路由 **MUST** 同步 `openapi.baseline.json`（`make gen-openapi` 并对比）
+- [ ] 后端检查（pytest + mypy + black + flake8）与根 `make check` 全通过
+- [ ] 新增 / 修改路由 **MUST** 同步 `openapi.baseline.json`（`make contract-baseline` 重生成并 `make contract-check` 对比通过）
 - [ ] 权限要求变更（新增/删除 `require_permission`）**MUST** 同步 RBAC 权限种子迁移
 - [ ] 新增配置项 **MUST** 在 `.env.example` 登记并附说明
 - [ ] 敏感写操作 **MUST** 接入审计（§4.3 action 清单追加）

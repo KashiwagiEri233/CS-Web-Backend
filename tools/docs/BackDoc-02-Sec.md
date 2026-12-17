@@ -2,7 +2,7 @@
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
-> 版本：1.0.1 · 七夕（Diátaxis R 类规范，安全约束 SSOT 权威）
+> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，安全约束 SSOT 权威）
 > Diátaxis：R（Reference · 回答「是什么」，提供后端安全机制的接口、配置、不变量的精确权威定义；不包含可执行步骤）
 > 适用读者：安全审计人员 / 后端开发者 / 运维部署者 / RBAC 权限设计者
 > 变更触发：`app/core/security.py` 签名变更 / `.env` 安全配置项增删 / 限流策略调参 / 新增 `require_permission` 资源点 / 密钥轮换流程修改
@@ -243,7 +243,7 @@
 
 **SHOULD（建议事项）：**
 1. **SHOULD** 实现 TOTP 双密钥解密窗口期（类似 `JWT_PREVIOUS_SECRET_KEYS`）
-2. **SHOULD** 对 `.env` 变更引入「变更前备份 + 变更后 make check-config」两步流程
+2. **SHOULD** 对 `.env` 变更引入「变更前备份 + 变更后启动校验（配置加载 fail-fast）」两步流程
 3. **SHOULD** DB 密码与 JWT/TOTP 密钥错峰轮换
 4. **SHOULD** 把 `DATABASE_PASSWORD` 变更纳入 db migrations 流水线
 5. **SHOULD** 轮换 JWT 密钥后，主动推送系统通知
@@ -346,7 +346,7 @@ Auxilio LLM 学习助手、`api_usage` 匿名埋点中间件、GitHub OAuth 登�
 - [ ] 高敏密钥提交前，Git 历史 `git log -p -S "SECRET_KEY"` 检查：确认无明文提交
 - [ ] `.dockerignore` / `.gitignore` 未遗漏密钥类文件
 - [ ] 轮换后记录模板是否已归档到运维安全日志
-- [ ] `make check-config` 启动校验：所有 ≥ 32 字节的 L4 密钥长度达标
+- [ ] 启动校验：所有 ≥ 32 字节的 L4 密钥长度达标（配置加载 fail-fast）
 
 ### §6.6 扩展功能门禁（§5 相关）
 
