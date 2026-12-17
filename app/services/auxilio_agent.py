@@ -41,6 +41,16 @@ MAX_TOOL_ROUNDS = 3
 
 ToolHandler = Callable[..., Awaitable[str]]
 
+#: Skill 风险分级（AG-P5-01）：从只读到破坏性，逐级升高。
+#: 仅 ``read`` 允许在用户授权数据域内自动执行；其余级别在审批管线接入前一律拒绝。
+SKILL_RISK_LEVELS: tuple[str, ...] = (
+    "read",
+    "personal-write",
+    "shared-write",
+    "external-write",
+    "destructive",
+)
+
 
 @dataclass(frozen=True)
 class ToolSpec:
@@ -48,8 +58,27 @@ class ToolSpec:
     description: str
     parameters: dict
     handler: ToolHandler
+    #: 风险分级（AG-P5-01）：必须显式声明，取值见 SKILL_RISK_LEVELS。
+    risk: str
+    #: 所需权限（AG-P5-01）：read 为 None（仅需登录）；其余级别必须显式声明。
+    required_permission: Optional[str]
     #: exposed=False 的工具不进入 TOOL_SCHEMAS（模型不可见），execute_tool 仍可调用
     exposed: bool = True
+
+    def __post_init__(self) -> None:
+        if self.risk not in SKILL_RISK_LEVELS:
+            raise ValueError(
+                f"tool {self.name}: invalid risk {self.risk!r}; "
+                f"expected one of {SKILL_RISK_LEVELS}"
+            )
+        if self.risk != "read" and not self.required_permission:
+            raise ValueError(
+                f"tool {self.name}: risk={self.risk} requires required_permission"
+            )
+
+    @property
+    def is_read_only(self) -> bool:
+        return self.risk == "read"
 
     @property
     def schema(self) -> dict:
@@ -270,24 +299,32 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
             description="分析用户答题历史，返回薄弱知识点（正确率 < 60%）和推荐学习资源列表。学习相关问题的首选工具。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_analyze_learning_profile,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="get_exam_countdown",
             description="查询最近进行中的考试及其截止时间，计算距离结束还有多少天/小时。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_get_exam_countdown,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="list_tasks",
             description="列出当前已发布的协会任务（标题/分类/积分/状态），最多 10 条。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_list_tasks,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="list_my_claims",
             description="列出当前用户已认领的任务。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_list_my_claims,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="search_resources",
@@ -307,18 +344,24 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
                 "required": ["keyword"],
             },
             handler=_handle_search_resources,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="get_llm_usage_stats",
             description="查询学习助手大模型调用统计（总调用次数、今日调用次数、token 消耗量）。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_get_llm_usage_stats,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="get_pomodoro_stats",
             description="查询用户番茄钟专注统计（总完成轮数、今日专注分钟数）。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_get_pomodoro_stats,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="web_search",
@@ -338,12 +381,16 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
                 "required": ["query"],
             },
             handler=_handle_web_search,
+            risk="read",
+            required_permission=None,
         ),
         ToolSpec(
             name="get_api_usage_stats",
             description="(内部) 查询 API 调用统计。",
             parameters={"type": "object", "properties": {}, "required": []},
             handler=_handle_get_api_usage_stats,
+            risk="read",
+            required_permission=None,
             exposed=False,  # ER-18：不暴露给模型；execute_tool 保留直接调用（测试覆盖权限边界）
         ),
     ]
@@ -396,6 +443,15 @@ async def execute_tool(name: str, arguments: str, db: AsyncSession, user: User) 
     spec = TOOL_REGISTRY.get(name)
     if spec is None:
         return json.dumps({"error": f"unknown tool: {name}"}, ensure_ascii=False)
+    if not spec.is_read_only:
+        # AG-P5-01：非只读 Skill 在审批管线（AG-P5-02）接入前不得自动执行
+        return json.dumps(
+            {
+                "error": f"tool requires approval: {name}",
+                "risk": spec.risk,
+            },
+            ensure_ascii=False,
+        )
     try:
         args = json.loads(arguments) if arguments else {}
     except json.JSONDecodeError:
