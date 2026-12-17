@@ -1,4 +1,5 @@
 # BackDoc-Refactor-CommunityService：社区服务重构记录（Explanation · 为什么将 God Module 拆分为 5 个独立服务）
+> **状态：ARCHIVED（历史归档）** — 本文档为历史记录，不再随现行实现维护；现行计划见根 `plan.md`，现行文档入口见 [docs/README.md](../../../../docs/README.md)。
 
 > 更新人：3yearsZ
 > 更新日：2026-08-20
@@ -9,8 +10,8 @@
 
 > **SSOT 分工声明**：
 > - 本文档是「**社区服务（community_service.py）重构决策与执行记录**」的唯一权威（SSOT）。
-> - 当前社区模块架构 → [BackDoc-01-Arch.md](BackDoc-01-Arch.md)（Arc42）。
-> - 社区模块契约 → [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md)（Reference）。
+> - 当前社区模块架构 → [BackDoc-01-Arch.md](../BackDoc-01-Arch.md)（Arc42）。
+> - 社区模块契约 → [BackDoc-ModuleContracts.md](../BackDoc-ModuleContracts.md)（Reference）。
 > - 重构前代码 → Git 历史（`community_service.py` 已于 2026-08-11 删除）。
 
 > **治理红线**：
@@ -171,4 +172,4 @@
 
 ---
 
-> ↩ **返回后端文档地图**：[BackDoc-01-Arch.md](BackDoc-01-Arch.md) · [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md) · [BackDoc-03-Conv.md](BackDoc-03-Conv.md) · **架构决策**：[RootDoc-ADR.md](../../../docs/RootDoc-ADR.md)
+> ↩ **返回后端文档地图**：[BackDoc-01-Arch.md](../BackDoc-01-Arch.md) · [BackDoc-ModuleContracts.md](../BackDoc-ModuleContracts.md) · [BackDoc-03-Conv.md](../BackDoc-03-Conv.md) · **架构决策**：[RootDoc-ADR.md](../../../../docs/RootDoc-ADR.md)
