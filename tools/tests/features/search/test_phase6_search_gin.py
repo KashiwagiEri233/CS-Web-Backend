@@ -98,15 +98,13 @@ async def test_member_search_tsvector(integration_db_ready):
 
 
 async def svc_member_list(db, search):
-    from sqlalchemy import func, select
-    from sqlalchemy.sql import text as _text
+    from sqlalchemy import select
 
-    ts_query = func.websearch_to_tsquery(
-        _text(f"'{settings.FTS_CONFIG}'"), search.strip()
-    )
+    from app.core.query_helpers import fts_condition
+
     stmt = select(User).where(
         User.deleted_at.is_(None),
-        User.search_vector.op("@@")(ts_query),
+        fts_condition(User, search),
     )
     rows = (await db.execute(stmt)).scalars().all()
     return rows, len(rows)
