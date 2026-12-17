@@ -358,13 +358,11 @@ flowchart LR
 ### 7.1 已知风险
 | 风险 | 影响 | 缓解措施 |
 |------|------|---------|
-| GitHub 贡献页 HTML 改版 | 热力图解析失败 → 全部 stale | 回退旧缓存 + `stale=true`；前端展示降级提示；W-3 跟踪补测试 |
-| ApiUsageMiddleware 写入量爆炸 | `api_call_logs` 表膨胀 → 慢查询 | endpoint 归一化去 ID；健康检查路由跳过；按月分区或定期归档（W-4 跟踪） |
+| GitHub 贡献页 HTML 改版 | 热力图解析失败 → 全部 stale | 回退旧缓存 + `stale=true`；前端展示降级提示；补齐专属测试 |
+| ApiUsageMiddleware 写入量爆炸 | `api_call_logs` 表膨胀 → 慢查询 | endpoint 归一化去 ID；健康检查路由跳过；按月分区或定期归档；补齐专属测试 |
 | LLM 用户级 API Key 泄露 | AES-256-GCM 密钥若泄露 → 明文可恢复 | `TOTP_ENCRYPTION_KEY` 同时作 LLM 加密主密钥；生产 MUST 用 KMS / Secret Manager；日志掩码回显 |
 
-### 7.2 技术债务（计划偿还）
-| 债务 | 位置 | 严重度 | 计划偿还 |
-|------|------|--------|---------|
+------|------|--------|---------|
 | ContributionService / ApiUsageMiddleware 无专属单元测试 | `tests/` 缺口 | P1 W-3 / W-4 | 2026-09 前补齐 |
 | `llm_configs` AES-GCM 与 `totp_encryption` 共用主密钥 | `app/core/totp_encryption.py` | P2 | 下一配置 refactor 拆分为 `LLM_ENCRYPTION_KEY` |
 | `api_call_logs.user_id` 当前恒为 NULL（ASGI 层不解 JWT） | `app/middleware/api_usage.py` | P2 | 融合点 2 后改为 RBAC 中间件注入 user_id |
