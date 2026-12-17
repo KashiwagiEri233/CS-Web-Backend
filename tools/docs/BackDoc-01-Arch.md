@@ -15,7 +15,7 @@
 ### 1.1 业务目标
 后端为**纯 REST JSON API**，解决 3 类问题：
 1. 企业级基础能力：RBAC 权限、JWT 认证、审计日志、2FA 与 OAuth 登录
-2. 学习社区能力：用户资料、考试/任务/资源系统（见 [RootDoc-ModuleMap.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ModuleMap.md)）
+2. 学习社区能力：用户资料、考试/任务/资源系统（见 [RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)）
 3. 个人效率工作台：GitHub 贡献热力图、番茄钟、API 用量统计、可选 LLM 学习助手
 
 ### 1.2 技术约束（不可逆）
@@ -55,8 +55,8 @@
 
 ### 2.3 不在范围内
 - 不包含任何模板渲染、静态文件服务、前端逻辑
-- 不包含前端 BFF 的转发规则（见 [FrontDoc-01-Arch.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md)）
-- 不包含业务模块详细路由表/参数契约（见 [RootDoc-ModuleMap.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ModuleMap.md) 或 `openapi.baseline.json`）
+- 不包含前端 BFF 的转发规则（见 [FrontDoc-01-Arch.md](../../../CS-Web-Frontend/tools/docs/FrontDoc-01-Arch.md)）
+- 不包含业务模块详细路由表/参数契约（见 [RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md) 或 `openapi.baseline.json`）
 
 ---
 
@@ -322,7 +322,7 @@ flowchart LR
 | 非敏感（端口 / TTL / 开关） | `.env.production` / ConfigMap | `ACCESS_TOKEN_EXPIRE_MINUTES=15` `AUTH_ENABLED=True` |
 | 启动时 fail-fast 校验 | `pydantic-settings` 校验必填项 | `TOTP_ENCRYPTION_KEY` ≥32 字节，缺则拒绝启动 |
 
-敏感配置安全红线见 [BackDoc-02-Sec.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-02-Sec.md) §3。
+敏感配置安全红线见 [BackDoc-02-Sec.md](./BackDoc-02-Sec.md) §3。
 
 ### 5.3 扩缩容策略
 - **水平扩缩（默认）**：K8s HPA 触发条件 = CPU > 70% 或内存 > 80%
@@ -333,7 +333,7 @@ flowchart LR
 - **就绪探针**：`/readyz`（检查 DB + Redis 连通性 + RBAC seed 完成），通过后 LB 才切流量
 - **存活探针**：`/healthz`（仅进程活着），失败后 kubelet 重启容器
 
-启动/关闭任务注册表的详细执行顺序与 critical 分级见 [BackDoc-Infra.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/CS-Web-Backend/tools/docs/BackDoc-Infra.md) §2。
+启动/关闭任务注册表的详细执行顺序与 critical 分级见 [BackDoc-Infra.md](./BackDoc-Infra.md) §2。
 
 ---
 
@@ -349,7 +349,7 @@ flowchart LR
 | ADR-06 | LLM 学习助手默认**规则模式**，用户级 API Key 可选 | 全项目统一一个 LLM Key | 全局 LLM Key 有成本与审计风险；用户自带 Key 责任清晰；未配置时降级保证可用 |
 | ADR-07 | Service 构造函数注入 DB 会话，**不引用 Request** | 在 Service 内从 `request.state` 取 db / user | 脱离 HTTP 上下文也可复用（Celery worker、脚本、CLI）；单元测试不需要 mock Request |
 
-完整 ADR 列表与补充权衡见 [RootDoc-ADR.md](file:///Users/3yearszhuang/Documents/FztbuCS-Project/docs/RootDoc-ADR.md)。
+完整 ADR 列表与补充权衡见 [RootDoc-ADR.md](../../../docs/RootDoc-ADR.md)。
 
 ---
 
@@ -361,11 +361,6 @@ flowchart LR
 | GitHub 贡献页 HTML 改版 | 热力图解析失败 → 全部 stale | 回退旧缓存 + `stale=true`；前端展示降级提示；补齐专属测试 |
 | ApiUsageMiddleware 写入量爆炸 | `api_call_logs` 表膨胀 → 慢查询 | endpoint 归一化去 ID；健康检查路由跳过；按月分区或定期归档；补齐专属测试 |
 | LLM 用户级 API Key 泄露 | AES-256-GCM 密钥若泄露 → 明文可恢复 | `TOTP_ENCRYPTION_KEY` 同时作 LLM 加密主密钥；生产 MUST 用 KMS / Secret Manager；日志掩码回显 |
-
-------|------|--------|---------|
-| ContributionService / ApiUsageMiddleware 无专属单元测试 | `tests/` 缺口 | P1 W-3 / W-4 | 2026-09 前补齐 |
-| `llm_configs` AES-GCM 与 `totp_encryption` 共用主密钥 | `app/core/totp_encryption.py` | P2 | 下一配置 refactor 拆分为 `LLM_ENCRYPTION_KEY` |
-| `api_call_logs.user_id` 当前恒为 NULL（ASGI 层不解 JWT） | `app/middleware/api_usage.py` | P2 | 融合点 2 后改为 RBAC 中间件注入 user_id |
 
 ---
 
