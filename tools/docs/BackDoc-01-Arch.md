@@ -1,5 +1,6 @@
 # BackDoc-01-Arch｜后端架构设计
 
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-08-20
 > 版本：1.0.3（2026-12-18 校准）

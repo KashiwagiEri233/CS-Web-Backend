@@ -1,5 +1,6 @@
 # BackDoc-ModuleContracts：后端业务模块契约（Reference · 回答「是什么」，提供 7 个模块的接口、配置、不变量的精确权威定义）
 
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-09-13
 > 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，模块 SSOT 权威）

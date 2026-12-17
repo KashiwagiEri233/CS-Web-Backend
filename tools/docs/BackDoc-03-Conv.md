@@ -1,5 +1,6 @@
 # BackDoc-03-Conv：后端工程约定（DDD 实现 / 测试分层 / API 规范 / 依赖配置 / 日志异常）
 
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-08-20
 > 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；DDD api→services→repositories→models→schemas→core；FastAPI Depends；Pytest 分层覆盖率目标）

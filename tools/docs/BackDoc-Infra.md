@@ -1,5 +1,6 @@
 # BackDoc-Infra：后端运行基础设施参考（Reference · 可观测/数据/会话/队列/缓存的权威定义）
 
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
 > 更新人：3yearsZ
 > 更新日：2026-08-20
 > 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类样板，统一参考类文档规范）
