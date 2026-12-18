@@ -1,20 +1,6 @@
 # BackDoc-02-Sec：后端安全与防护（Reference · 鉴权/异常/限流/密钥的权威定义）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，安全约束 SSOT 权威）
-> Diátaxis：R（Reference · 回答「是什么」，提供后端安全机制的接口、配置、不变量的精确权威定义；不包含可执行步骤）
-> 适用读者：安全审计人员 / 后端开发者 / 运维部署者 / RBAC 权限设计者
-> 变更触发：`app/core/security.py` 签名变更 / `.env` 安全配置项增删 / 限流策略调参 / 新增 `require_permission` 资源点 / 密钥轮换流程修改
-
-> **SSOT 分工声明**：
-> - 本文档是「**后端运行时安全机制（鉴权/异常/限流/密钥/扩展安全）**」的唯一权威（SSOT）。
-> - 前端 BFF 层安全（Origin 校验/UI 路由兜底/安全头）→ [FrontDoc-02-Sec.md](../../../CS-Web-Frontend/tools/docs/FrontDoc-02-Sec.md)。
-> - 安全深层威胁模型（STRIDE 15 条）→ [CS-Mobile/tools/docs/arch/安全设计.md](../../../CS-Mobile/tools/docs/arch/安全设计.md)。
-> - 基础设施契约（日志/数据库/缓存）→ [BackDoc-Infra.md](BackDoc-Infra.md)。
-> - 业务模块契约（接口/RBAC）→ [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md)。
-> - 工程约定（分层/命名）→ [BackDoc-03-Conv.md](BackDoc-03-Conv.md)。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **治理红线**：
 > - MUST 所有安全约束在代码、配置、CI 门禁中落地；正文与实现不一致时，以本节约束为准
@@ -320,7 +306,7 @@ Auxilio LLM 学习助手、`api_usage` 匿名埋点中间件、GitHub OAuth 登�
 - [ ] 变更是否影响 §1-§5 中任一 MUST/MUST NOT 约束？若是，本节约束文字 **MUST** 已同步更新
 - [ ] 新增/修改接口的 OpenAPI schema 是否已走 `make contract-baseline` 更新基线
 - [ ] `.env` 配置项变更是否已同步更新：根级 `.env.example` + 后端 `CS-Web-Backend/.env.example` + `app/core/config.py` 默认值 三处对齐
-- [ ] 版本号、变更日期是否已在本文档 6 行元数据头同步更新
+- [ ] 校验日期是否已在本文档标准状态行同步更新
 - [ ] `gen_doc_facts.py` 派生事实同步（`make gen-doc-facts`）：Alembic head / 版本一致性 / 模块契约对齐 / 测试存在 四项无漂移
 
 ### §6.2 鉴权变更门禁（§1 相关）

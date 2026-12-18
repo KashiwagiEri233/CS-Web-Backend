@@ -1,6 +1,6 @@
 # 文档
 
-> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
+> 状态：living ｜ 类型：Index ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 本目录是仓库的**全部开发文档**，已扁平化：所有现行文档平铺在 `docs/` 根级（无嵌套目录），按主题组织。
 
 ```
@@ -81,11 +81,6 @@ schema 见 `app/schemas/<x>.py`。
 | 文档 | 覆盖代码 |
 |---|---|
 | [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md) | 认证：`app/api/v1/auth.py`、`services/auth_service.py`；用户：`app/api/v1/users.py`、`profile.py`；RBAC：`app/api/v1/rbac/`；审计：`app/api/v1/audit.py`；工作台：`workbench.py`；学习助手：`auxilio.py`、`auxilio_agent.py`；统计：`middleware/api_usage.py` |
-
-### 迁移相关
-| 文档 | 说明 |
-|---|---|
-| [BackDoc-Infra.md §六 迁移验证](BackDoc-Infra.md#附录-a迁移验证命令参考) | 数据层迁移的 Linux/PG 环境验证指南 |
 
 ### 重构与演进（已落地）
 | 文档 | 说明 |

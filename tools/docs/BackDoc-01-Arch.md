@@ -1,15 +1,8 @@
 # BackDoc-01-Arch｜后端架构设计
 
-> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）
-> Diátaxis：E（Explanation·解释）+ L3（Arc42）
-> 适用读者：后端开发者、架构评审者、新成员后端入职
+> 状态：living ｜ 类型：Explanation ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 读完本文，你将理解后端系统的分层结构、模块边界、运行流程、部署方式与关键设计权衡。
-
-> **SSOT 分工声明**：本文档是**后端系统架构总览**（分层/模块职责/运行时/部署/ADR 摘要）的唯一权威；**业务模块接口契约、配置项与不变量 → [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md)**（模块契约 SSOT）；安全约束 → [BackDoc-02-Sec.md](BackDoc-02-Sec.md)；基础设施 → [BackDoc-Infra.md](BackDoc-Infra.md)；工程约定 → [BackDoc-03-Conv.md](BackDoc-03-Conv.md)。
 
 ---
 

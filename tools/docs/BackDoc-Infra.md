@@ -1,20 +1,6 @@
 # BackDoc-Infra：后端运行基础设施参考（Reference · 可观测/数据/会话/队列/缓存的权威定义）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类样板，统一参考类文档规范）
-> Diátaxis：R（Reference · 回答「是什么」，提供组件接口、配置项、不变量的精确权威定义；不包含可执行步骤）
-> 适用读者：后端开发者 / 运维 / SRE；已完成 Onboarding 并了解后端架构
-> 变更触发：基础设施组件变更 / 新增依赖 / 配置项调整 / 接口签名修改
-
-> **SSOT 分工声明**：
-> - 本文档是「**后端运行期基础设施（可观测/数据/会话/队列/缓存）的接口定义、配置表、不变量**」的唯一权威（SSOT）。
-> - 基础设施使用方法（部署、启用、调试）→ [RootDoc-Deploy.md](../../../docs/RootDoc-Deploy.md)（How-to）。
-> - 迁移验证步骤（可执行的验证流程）→ 本文档 **附录 A**（从原 §六 降级为参考附录，完整 How-to 部署流程见 Deploy 文档）。
-> - 架构总览（模块依赖、运行时序列）→ [BackDoc-01-Arch.md](BackDoc-01-Arch.md)（Arc42）。
-> - 安全红线（密钥、凭证、加密）→ [BackDoc-02-Sec.md](BackDoc-02-Sec.md)。
-> - 工程约定（DDD 分层、Repository 规范）→ [BackDoc-03-Conv.md](BackDoc-03-Conv.md)。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **文档结构**：本文档按「组件」组织，每个组件独立成节。每节包含：
 > 1. **概述**：该组件的职责与边界
@@ -35,7 +21,6 @@
 | **§4 生命周期注册表** | 启停任务自注册 | §4.2 | §4.3 | §4.4 | §4.5 | `app/core/lifecycle/` |
 | **§5 异步任务队列（arq）** | 可选后台 worker | §5.2 | §5.3 | §5.4 | §5.5 | `app/core/queue/` |
 | **§6 缓存** | 可降级键值缓存 | §6.2 | §6.3 | §6.4 | §6.5 | `app/core/cache/` |
-| **附录 A：迁移验证参考** | Alembic 验证命令速查 | — | — | — | — | `alembic/versions/` |
 
 ---
 
@@ -377,61 +362,7 @@
 
 ---
 
-## 附录 A：迁移验证命令参考
-
-> 本附录从原 BackDoc-Infra §六 降级而来，仅保留命令速查与预期结果。完整 How-to 部署流程见 [RootDoc-Deploy.md](../../../docs/RootDoc-Deploy.md)。
-
-### A.1 迁移链完整性
-
-```bash
-uv run alembic heads                    # 必须只有一行：e5f6a7b8c9d0 (head)
-uv run alembic history | head -12       # 查看迁移链
-```
-
-### A.2 升级与漂移检查
-
-```bash
-uv run alembic upgrade head             # 升级到 head
-uv run alembic check                    # 模型 ↔ 数据库 drift 检查
-```
-
-**漂移检查结果解读**：
-- `No new upgrade operations detected` → 一致 ✅
-- 输出差异 → 迁移文件与模型元数据不一致，**不要直接改模型**，把差异贴回迁移文件维护者
-
-### A.3 迁移往返
-
-```bash
-uv run alembic downgrade -1 && uv run alembic upgrade head   # 回滚再升级应无 drift
-```
-
-### A.4 集成测试套件
-
-| 测试文件 | 覆盖范围 |
-|---|---|
-| `tools/tests/features/auth/test_auth_phase1.py` | 注册/2FA/改密/重置流 |
-| `tools/tests/features/modules/test_phase2_modules.py` | 公告/通知/入社/管理员 CRUD |
-| `tools/tests/features/admin/test_phase2_5_admin.py` | 管理员角色/审计删除 |
-| `tools/tests/features/events/test_phase3_events.py` | 活动 CRUD/报名/签到 |
-| `tools/tests/features/community/test_phase4_community.py` | 版块/主题/回复/审核 |
-| `tools/tests/features/tools/test_phase5_tools.py` | 考试/资源/任务/Auxilio |
-
-```bash
-# 全量测试（需要 domefff_test 测试库 + Redis 可选）
-uv run python -m pytest -x -q --no-cov
-# 仅跑模型无关的单元测试
-uv run python -m pytest -x -q --no-cov -m "not integration"
-```
-
-### A.5 已知约定（比对时留意，勿当 drift 误报）
-
-| 项 | 说明 |
-|---|---|
-| `avatar_type` 两段式 | 迁移先加 `server_default='initial'` 再 DROP DEFAULT：存量行可写且元数据无默认值 |
-| Python 侧默认值 | 所有列默认值在模型 Python 侧（`default=...`），DDL 无 `DEFAULT` 属预期 |
-| JSONB | `JSONDict = JSON().with_variant(JSONB(), "postgresql")`，PG 落成 JSONB |
-| 主键自增 | Integer PK 落成 SERIAL，无独立序列对象 |
-| 索引名 | 单列 `ix_<table>_<col>`，复合/partial 用显式名（`idx_*` / `ux_*`） |
+> 迁移验证命令（`alembic heads` / `alembic check` / 往返 / 集成测试套件）已在迁移完成后移出本文件；现行验证流程见 [RootDoc-Deploy.md](../../../docs/RootDoc-Deploy.md) 场景 E。
 
 ---
 

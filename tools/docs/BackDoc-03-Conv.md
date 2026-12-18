@@ -1,16 +1,6 @@
 # BackDoc-03-Conv：后端工程约定（DDD 实现 / 测试分层 / API 规范 / 依赖配置 / 日志异常）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-08-20
-> 版本：1.0.3（2026-12-18 校准）（版本基线对齐 1.0.3；DDD api→services→repositories→models→schemas→core；FastAPI Depends；Pytest 分层覆盖率目标）
-> Diátaxis：R（Reference · 规范参考 · 后端实现级约定 L2 唯一权威）
-> 适用读者：后端 Python 贡献者、后端 reviewer、模块 Owner、数据库迁移操作者
-> 变更触发：新增/重命名后端模块 / DDD 分层规则变更 / 测试覆盖率阈值调整 / 依赖管理工具或策略变动 / API 响应包装或错误码注册表变动 / 日志或中间件策略调整
->
-> **SSOT（唯一权威）声明**：本文档是 CS-Web-Backend **后端 L2 实现级约定**的唯一权威输入。跨仓通用工程约定（命名门禁、版本三源、通用安全红线、所有权矩阵）以 [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md) 为权威；实现级安全红线（鉴权/限流/密钥/异常/审计）以 [BackDoc-02-Sec.md](BackDoc-02-Sec.md) 为权威；模块契约的跨模块协作接口定义以 [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md) 为权威；深层架构决策动机与 Arc42 完整章节以 [BackDoc-01-Arch.md](BackDoc-01-Arch.md) 为权威。
->
-> **关联索引**：后端架构总览 → [BackDoc-01-Arch.md](BackDoc-01-Arch.md)；后端安全红线 → [BackDoc-02-Sec.md](BackDoc-02-Sec.md)；模块契约 → [BackDoc-ModuleContracts.md](BackDoc-ModuleContracts.md)；跨仓通用约定 → [RootDoc-EngConv.md](../../../docs/RootDoc-EngConv.md)；资源域命名门禁 → [RootDoc-ModuleMap.md](../../../docs/RootDoc-ModuleMap.md)
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 ---
 
@@ -533,7 +523,7 @@ DB_URL=
 
 - [ ] 变更是否影响 §1–§5 任一 MUST/MUST NOT 约束？若是本节约束文字 MUST 已同步更新
 - [ ] 后端子仓检查全绿：pytest + mypy + black + flake8 + 根 `make check`
-- [ ] 6 行元数据头：版本号、变更日期已同步更新（若改动文档本身）
+- [ ] 标准状态行：校验日期已同步更新（若改动文档本身）
 - [ ] 跨仓同步：若改动 `/api/v1` 契约/枚举/字段，前端 BFF 与移动端 ApiClient MUST 同步 PR 已关联 / 同时提交
 - [ ] 版本三源 + Alembic：`make gen-doc-facts` 0 diff（RootEngConv §2 上位）
 

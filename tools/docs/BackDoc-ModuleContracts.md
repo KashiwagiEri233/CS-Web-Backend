@@ -1,20 +1,6 @@
 # BackDoc-ModuleContracts：后端业务模块契约（Reference · 回答「是什么」，提供 7 个模块的接口、配置、不变量的精确权威定义）
 
-> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-18
-> 更新人：3yearsZ
-> 更新日：2026-09-13
-> 版本：1.0.3（2026-12-18 校准）（Diátaxis R 类规范，模块 SSOT 权威）
-> Diátaxis：R（Reference · 回答「是什么」，提供业务模块的接口契约、配置项、不变量的权威定义；不包含可执行步骤）
-> 适用读者：后端开发者 / 前端 BFF 对接者 / 接口联调测试者；已了解后端架构
-> 变更触发：路由表变更 / 新增模块 / 配置项调整 / 不变量变更
-
-> **SSOT 分工声明**：
-> - 本文档是「**后端 7 个业务模块的接口契约、配置项、不变量**」的唯一权威（SSOT）。
-> - 基础设施契约（日志/数据库/缓存/队列）→ [BackDoc-Infra.md](BackDoc-Infra.md)（Reference）。
-> - 安全约束（鉴权/限流/密钥）→ [BackDoc-02-Sec.md](BackDoc-02-Sec.md)。
-> - 工程约定（分层/命名/代码规范）→ [BackDoc-03-Conv.md](BackDoc-03-Conv.md)。
-> - 架构总览（模块依赖、运行时序列）→ [BackDoc-01-Arch.md](BackDoc-01-Arch.md)（Arc42）。
-> - 完整 OpenAPI 契约（method/path/schema）→ 根仓 `openapi.baseline.json`。
+> 状态：living ｜ 类型：Reference ｜ Owner：3yearsZ ｜ 校验日期：2026-12-19
 
 > **治理红线**：
 > - MUST NOT 在本文档重抄字段 schema；字段约束以 `app/schemas/` 和 `openapi.baseline.json` 为准
