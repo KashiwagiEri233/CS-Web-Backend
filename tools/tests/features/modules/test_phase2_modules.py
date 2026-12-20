@@ -23,7 +23,7 @@ from app.services.announcement_service import AnnouncementService
 from app.services.auth.auth_service import AuthService
 from app.services.join_service import JoinService
 from app.services.notification_service import NotificationService
-from app.services.user.user_service import UserService
+from app.services.user.user_admin_service import UserAdminService
 
 
 def _sfx() -> str:
@@ -258,7 +258,7 @@ async def test_admin_user_protections(integration_db_ready):
         root = await _make_user(db, f"root_{_sfx()}@t.com", superuser=True)
         admin = await _make_user(db, f"adm_{_sfx()}@t.com", role="admin")
         normal = await _make_user(db, f"usr_{_sfx()}@t.com")
-        svc = UserService(db)
+        svc = UserAdminService(db)
         try:
             # 禁用普通用户（管理员）
             await svc.set_user_active_admin(admin, normal.id, active=False)
