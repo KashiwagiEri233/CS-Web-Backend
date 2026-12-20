@@ -19,8 +19,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -94,6 +96,29 @@ def _normalize(spec: dict) -> str:
     return json.dumps(spec, sort_keys=True, indent=2, ensure_ascii=False)
 
 
+_REPORT_LOCK = _BACKEND_ROOT / "vendor" / "contract.lock.json"
+
+
+def _report_changes(baseline: dict, current: dict) -> None:
+    """Optional diagnostics. A report failure must never change the gate result."""
+    try:
+        lock = json.loads(_REPORT_LOCK.read_text(encoding="utf-8"))
+        archive = _REPORT_LOCK.with_name(f"3yearsz-contract-{lock['version']}.pyz")
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != lock["sha256"]:
+            raise ValueError("Contract checksum mismatch")
+        result = subprocess.run(
+            [sys.executable, "-I", "-S", "-X", "utf8", str(archive)],
+            input=json.dumps([baseline, current]),
+            capture_output=True,
+            encoding="utf-8",
+            timeout=10,
+            check=True,
+        )
+        sys.stderr.write(result.stdout)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        sys.stderr.write("Contract 差异报告不可用，请检查归档和锁文件。\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="导出/比对 /api/v1 OpenAPI 契约")
     group = parser.add_mutually_exclusive_group(required=True)
@@ -159,6 +184,7 @@ def main() -> int:
             changed.append(p)
     if changed:
         print(f"  变更路由: {sorted(changed)}", file=sys.stderr)
+    _report_changes(base, cur)
     return 1
 
 
