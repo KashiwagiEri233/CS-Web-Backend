@@ -507,6 +507,12 @@ rule-based + LLM 可选的学习助手。SSE 流式对话；OpenAI / Anthropic �
 
 ---
 
+## 本地契约差异报告
+
+在后端根目录运行 `python tools/scripts/contract/export_openapi.py --check ../openapi.baseline.json`。检查仍忽略 `info.version`，保留原有路由摘要。发现变化后，使用 `vendor/contract.lock.json` 固定的 Python 归档输出 JSON Pointer 与直接引用模型的操作。摘要校验或报告执行失败仍返回 1，基线缺失返回 2。此命令不更新根仓基线。
+
+运行 `python tools/scripts/contract/test_contract_report.py` 可用临时快照复测，无需数据库或服务。
+
 ## Pre-commit Checklist（模块变更提交前 **MUST** 打勾）
 
 - [ ] 后端检查（pytest + mypy + black + flake8）与根 `make check` 全通过
