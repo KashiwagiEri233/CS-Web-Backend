@@ -18,6 +18,7 @@ import httpx
 from loguru import logger
 
 from app.core.config import settings
+from app.utils.z_stream import SSELimitError, iter_sse_data
 
 
 class LLMConfigError(Exception):
@@ -98,18 +99,24 @@ async def _stream_openai(
                     text = (await resp.aread()).decode("utf-8", "replace")[:500]
                     raise LLMError(f"upstream {resp.status_code}: {text}")
                 pending_calls: dict[int, dict] = {}
-                async for line in resp.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
-                    payload = line[5:].strip()
-                    if not payload or payload == "[DONE]":
-                        continue
+                finished = False
+                usage_seen = False
+                async for payload in iter_sse_data(resp.aiter_bytes(), flush_last=True):
+                    if payload.strip() == "[DONE]":
+                        break
                     try:
                         chunk = json.loads(payload)
                     except json.JSONDecodeError:
                         continue
-                    # usage 尾块：choices 为空但带 usage
-                    if chunk.get("usage"):
+                    if not isinstance(chunk, dict):
+                        continue
+                    # finish_reason 只结束内容，独立的 usage 尾块可能随后到达。
+                    if (
+                        isinstance(chunk.get("usage"), dict)
+                        and chunk["usage"]
+                        and not usage_seen
+                    ):
+                        usage_seen = True
                         u = chunk["usage"]
                         yield {
                             "type": "usage",
@@ -119,6 +126,10 @@ async def _stream_openai(
                             "completion_tokens": int(u.get("completion_tokens") or 0),
                             "total_tokens": int(u.get("total_tokens") or 0),
                         }
+                    if finished:
+                        if usage_seen:
+                            break
+                        continue
                     choices = chunk.get("choices") or []
                     if not choices:
                         continue
@@ -141,7 +152,9 @@ async def _stream_openai(
                         if fn.get("arguments"):
                             call["arguments"] += fn["arguments"]
                     if choices[0].get("finish_reason"):
-                        break
+                        if usage_seen:
+                            break
+                        finished = True
         if pending_calls:
             yield {
                 "type": "tool_calls",
@@ -155,7 +168,7 @@ async def _stream_openai(
                 ],
             }
         yield {"type": "done"}
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, SSELimitError) as exc:
         logger.warning("openai stream failed", error=str(exc))
         yield {"type": "error", "message": str(exc)}
 
@@ -241,12 +254,12 @@ async def _stream_anthropic(
                 if resp.status_code >= 400:
                     text = (await resp.aread()).decode("utf-8", "replace")[:500]
                     raise LLMError(f"upstream {resp.status_code}: {text}")
-                async for line in resp.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
+                async for payload in iter_sse_data(resp.aiter_bytes(), flush_last=True):
                     try:
-                        ev = json.loads(line[5:].strip())
+                        ev = json.loads(payload)
                     except json.JSONDecodeError:
+                        continue
+                    if not isinstance(ev, dict):
                         continue
                     etype = ev.get("type", "")
                     if etype == "message_start":
@@ -296,7 +309,7 @@ async def _stream_anthropic(
                 "total_tokens": input_tokens + output_tokens,
             }
         yield {"type": "done"}
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, SSELimitError) as exc:
         logger.warning("anthropic stream failed", error=str(exc))
         yield {"type": "error", "message": str(exc)}
 

@@ -63,6 +63,12 @@ uvicorn app.main:app --reload
 
 权限模型：`require_permission("resource", "action")` 细粒度控制，预置 root/admin/content_moderator/exam_admin/task_publisher 角色，权限名与前端权限 key 双向映射。
 
+## 模型流读取
+
+[模型客户端](app/services/llm_client.py) 的 OpenAI 与 Anthropic 入口共用 [Python Stream 0.1.0](app/utils/z_stream.py)。单帧字段上限为 1 MiB，超限返回 error。OpenAI 的 finish_reason 结束内容与工具参数，允许接收随后到达的 usage，遇到 [DONE] 停止读取。Anthropic 由 message_stop 终止。
+
+源码随仓提交，使用 Z.Modules 中的 association-stream 入口升级和回退，更新后重启后端。执行 `python -m pytest tools/tests/services/test_llm_stream.py` 可在离线环境验证模型客户端和 Auxilio 对话输出。
+
 ## 与前端的分工
 
 > 全栈架构图与前后端职责边界见仓库根 README「架构」章节（以根仓为唯一事实源）。
