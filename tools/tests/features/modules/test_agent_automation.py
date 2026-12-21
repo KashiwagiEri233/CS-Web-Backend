@@ -151,7 +151,7 @@ def test_quiet_hours_and_cooldown_pure_logic():
 
 
 @pytest.mark.integration
-async def test_arbitrator_three_parameters(integration_db_ready):
+async def test_arbitrator_three_parameters(integration_db_ready, monkeypatch):
     """裁决器：启停 → 静音时段 → 冷却 → 每小时频次水位。"""
     sfx = _sfx()
     async with get_session() as db:
@@ -181,7 +181,11 @@ async def test_arbitrator_three_parameters(integration_db_ready):
             assert (ok, reason) == (False, "quiet_hours")
 
             # 3) 频次水位：预置 2 条本小时内的放行痕迹（幂等键前缀统计）
-            now = now_utc()
+            # 同时固定仲裁与 mark_fired 的时钟，避免 CI 在静音窗口运行时提前返回。
+            now = now_utc().replace(hour=12, minute=0, second=0, microsecond=0)
+            monkeypatch.setattr(
+                "app.services.agent_automation_service.now_utc", lambda: now
+            )
             db.add_all(
                 [
                     AgentInboxItem(
