@@ -118,7 +118,7 @@ async def test_partial_usage_and_malformed_choice(monkeypatch):
         monkeypatch,
         'data:{"choices":[null]}\n\n'
         'data:{"usage":{"prompt_tokens":"5","completion_tokens":2}}\n\n'
-        'data:[DONE]\n\n',
+        "data:[DONE]\n\n",
     )
     assert events[0]["total_tokens"] == 7
     assert events[-1]["type"] == "done"
