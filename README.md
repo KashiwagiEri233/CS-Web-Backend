@@ -126,3 +126,5 @@ tools/docs/            # 验证指南（BackDoc-Infra.md §六 迁移验证）�
 | `tools/docs/BackDoc-Infra.md §六 迁移验证` | Linux/PG 环境验证指引（各 Phase 集成测试、2FA/密码兼容检查清单） |
 | `AGENTS.md` | 项目定位、扩展约定、Alembic 管理、不变量 |
 | `tools/docs/BackDoc-03-Conv.md` | 编码规范与质量红线 |
+
+OpenAI 兼容流先通过 Python Stream 分帧，再由 [Python Chat 0.1.0](app/utils/z_chat.py) 解析文本、用量与工具参数。按索引拼接参数，结束标记后不再拼接内容。工具执行与鉴权仍在应用内。离线回归使用 `python -m pytest tools/tests/services/test_llm_stream.py`。
