@@ -18,6 +18,7 @@ import httpx
 from loguru import logger
 
 from app.core.config import settings
+from app.utils.z_chat import ChatDecoder
 from app.utils.z_stream import SSELimitError, iter_sse_data
 
 
@@ -98,75 +99,26 @@ async def _stream_openai(
                 if resp.status_code >= 400:
                     text = (await resp.aread()).decode("utf-8", "replace")[:500]
                     raise LLMError(f"upstream {resp.status_code}: {text}")
-                pending_calls: dict[int, dict] = {}
-                finished = False
-                usage_seen = False
+                decoder = ChatDecoder(collect_tools=True)
                 async for payload in iter_sse_data(resp.aiter_bytes(), flush_last=True):
-                    if payload.strip() == "[DONE]":
-                        break
-                    try:
-                        chunk = json.loads(payload)
-                    except json.JSONDecodeError:
-                        continue
-                    if not isinstance(chunk, dict):
-                        continue
-                    # finish_reason 只结束内容，独立的 usage 尾块可能随后到达。
-                    if (
-                        isinstance(chunk.get("usage"), dict)
-                        and chunk["usage"]
-                        and not usage_seen
-                    ):
-                        usage_seen = True
-                        u = chunk["usage"]
+                    previous_usage = decoder.usage
+                    text = decoder.feed(payload)
+                    if decoder.usage is not None and previous_usage is None:
                         yield {
                             "type": "usage",
                             "provider": overrides.get("provider") or "openai",
                             "model": body["model"],
-                            "prompt_tokens": int(u.get("prompt_tokens") or 0),
-                            "completion_tokens": int(u.get("completion_tokens") or 0),
-                            "total_tokens": int(u.get("total_tokens") or 0),
+                            "prompt_tokens": decoder.usage["prompt_tokens"],
+                            "completion_tokens": decoder.usage["completion_tokens"],
+                            "total_tokens": decoder.usage["total_tokens"],
                         }
-                    if finished:
-                        if usage_seen:
-                            break
-                        continue
-                    choices = chunk.get("choices") or []
-                    if not choices:
-                        continue
-                    delta = choices[0].get("delta") or {}
-                    if delta.get("content"):
-                        yield {"type": "delta", "text": delta["content"]}
-                    for tc in delta.get("tool_calls") or []:
-                        idx = tc.get("index", 0)
-                        call = pending_calls.setdefault(
-                            idx,
-                            {
-                                "id": tc.get("id") or f"call_{idx}",
-                                "name": "",
-                                "arguments": "",
-                            },
-                        )
-                        fn = tc.get("function") or {}
-                        if fn.get("name"):
-                            call["name"] += fn["name"]
-                        if fn.get("arguments"):
-                            call["arguments"] += fn["arguments"]
-                    if choices[0].get("finish_reason"):
-                        if usage_seen:
-                            break
-                        finished = True
-        if pending_calls:
-            yield {
-                "type": "tool_calls",
-                "calls": [
-                    {
-                        "id": c["id"],
-                        "name": c["name"],
-                        "arguments": c["arguments"],
-                    }
-                    for c in pending_calls.values()
-                ],
-            }
+                    if text:
+                        yield {"type": "delta", "text": text}
+                    if decoder.done or (decoder.finished and decoder.usage is not None):
+                        break
+        calls = decoder.calls()
+        if calls:
+            yield {"type": "tool_calls", "calls": calls}
         yield {"type": "done"}
     except (httpx.HTTPError, SSELimitError) as exc:
         logger.warning("openai stream failed", error=str(exc))

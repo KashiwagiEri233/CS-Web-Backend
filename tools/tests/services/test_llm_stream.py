@@ -111,3 +111,14 @@ async def test_auxilio_receives_only_pre_done_text(monkeypatch):
         {"type": "delta", "text": "甲"},
         {"type": "done", "title": "hello"},
     ]
+
+
+async def test_partial_usage_and_malformed_choice(monkeypatch):
+    events = await replay(
+        monkeypatch,
+        'data:{"choices":[null]}\n\n'
+        'data:{"usage":{"prompt_tokens":"5","completion_tokens":2}}\n\n'
+        'data:[DONE]\n\n',
+    )
+    assert events[0]["total_tokens"] == 7
+    assert events[-1]["type"] == "done"
