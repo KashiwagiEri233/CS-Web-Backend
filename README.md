@@ -128,3 +128,9 @@ tools/docs/            # 验证指南（BackDoc-Infra.md §六 迁移验证）�
 | `tools/docs/BackDoc-03-Conv.md` | 编码规范与质量红线 |
 
 OpenAI 兼容流先通过 Python Stream 分帧，再由 [Python Chat 0.1.0](app/utils/z_chat.py) 解析文本、用量与工具参数。按索引拼接参数，结束标记后不再拼接内容。工具执行与鉴权仍在应用内。离线回归使用 `python -m pytest tools/tests/services/test_llm_stream.py`。
+
+## 上传读取限制
+
+头像、社区图片和资源上传共用 [Python Upload 0.1.0](app/utils/z_upload.py)。应用从已解析的上传文件读取时，最多多读 1 字节来判定超限。头像上限为 2 MiB，社区图片为 5 MiB，资源为 50 MiB。各入口保留原有错误、文件校验与审核规则。接入层仍需独立设置请求大小限制。
+
+在测试配置下运行 `python -m pytest tools/tests/api/v1/test_upload_limits.py tools/tests/api/v1/test_resource_upload.py -m "not integration"` 可离线验证，写入仅使用临时目录。

@@ -41,6 +41,7 @@ from app.services.community.community_post import PostService
 from app.services.community.community_report import ReportService
 from app.services.community.community_series import SeriesService
 from app.utils.image_validate import is_valid_image_mime
+from app.utils.z_upload import UploadTooLarge, read_limited
 from app.core.query_helpers import fts_condition
 from app.core.query_helpers import jsonb_contains
 
@@ -593,11 +594,12 @@ async def upload_community_image(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_active_user),
 ) -> Any:
-    content = await file.read()
-    if len(content) > COMMUNITY_IMAGE_MAX_SIZE:
+    try:
+        content = await read_limited(file.read, COMMUNITY_IMAGE_MAX_SIZE)
+    except UploadTooLarge as exc:
         raise ValidationException(
             message="文件大小不能超过 5MB", error_code="FILE_TOO_LARGE"
-        )
+        ) from exc
     mime = file.content_type or ""
     if mime not in COMMUNITY_IMAGE_ALLOWED_MIME:
         raise ValidationException(
