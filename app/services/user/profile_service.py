@@ -34,6 +34,13 @@ _DATA_DIR = Path("data")
 _AVATARS_DIR = _DATA_DIR / "avatars"
 
 
+def avatar_size_error() -> ValidationException:
+    return ValidationException(
+        message=f"文件大小不能超过 {AVATAR_MAX_SIZE // 1024 // 1024}MB",
+        error_code=ErrorCode.Validation.FILE_TOO_LARGE,
+    )
+
+
 class ProfileService:
     """个人资料服务（资料字段 / 头像 / 公开主页）。"""
 
@@ -108,10 +115,7 @@ class ProfileService:
     ) -> User:
         """保存上传的头像：大小/MIME/扩展名/魔数四重校验，文件名服务端生成。"""
         if len(content) > AVATAR_MAX_SIZE:
-            raise ValidationException(
-                message=f"文件大小不能超过 {AVATAR_MAX_SIZE // 1024 // 1024}MB",
-                error_code=ErrorCode.Validation.FILE_TOO_LARGE,
-            )
+            raise avatar_size_error()
         if mime_type not in AVATAR_ALLOWED_MIME:
             raise ValidationException(
                 message="仅支持 JPEG / PNG / WebP / GIF 格式",

@@ -26,6 +26,7 @@ from app.models.user import User
 from app.schemas.pagination import PaginatedResponse, PaginationParams
 from app.schemas.tools import RESOURCE_TYPES, ResourceInput, ResourceOut
 from app.services.resource_service import ResourceService
+from app.utils.z_upload import UploadTooLarge, read_limited
 
 router = APIRouter()
 
@@ -209,11 +210,12 @@ async def upload_resource(
         tech_tags=tech_tags or [],
         file_url=key,
     )
-    raw = await file.read(RESOURCE_FILE_MAX_SIZE + 1)
+    try:
+        raw = await read_limited(file.read, RESOURCE_FILE_MAX_SIZE)
+    except UploadTooLarge as exc:
+        raise ValidationException(message="文件超过 50MB 上限") from exc
     if not raw:
         raise ValidationException(message="文件不能为空")
-    if len(raw) > RESOURCE_FILE_MAX_SIZE:
-        raise ValidationException(message="文件超过 50MB 上限")
 
     # 只清理本次独占创建的文件，同名上传互不覆盖。
     target = stored.open("xb")

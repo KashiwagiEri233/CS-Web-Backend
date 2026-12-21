@@ -24,12 +24,16 @@ from app.schemas.profile import (
     PublicUserProfileResponse,
 )
 from app.services.auth.auth_service import AuthService
-from app.services.user.profile_service import ProfileService
+from app.services.user.profile_service import (
+    AVATAR_MAX_SIZE,
+    ProfileService,
+    avatar_size_error,
+)
+from app.utils.z_upload import UploadTooLarge, read_limited
 
 router = APIRouter()
 
 # 头像上传限制（与前端一致）
-AVATAR_MAX_SIZE = 2 * 1024 * 1024
 AVATAR_ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 AVATAR_ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 AVATAR_FILENAME_RE = re.compile(
@@ -95,7 +99,10 @@ async def upload_avatar(
     current_user: User = Depends(get_current_active_user),
 ) -> Any:
     """上传自定义头像（≤2MB，JPEG/PNG/WebP/GIF，魔数校验）。"""
-    content = await file.read()
+    try:
+        content = await read_limited(file.read, AVATAR_MAX_SIZE)
+    except UploadTooLarge as exc:
+        raise avatar_size_error() from exc
     return await profile_service.save_uploaded_avatar(
         current_user.id,
         content,
