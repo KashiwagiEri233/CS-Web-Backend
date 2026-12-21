@@ -507,6 +507,12 @@ rule-based + LLM 可选的学习助手。SSE 流式对话；OpenAI / Anthropic �
 
 ---
 
+## 资源文件提交
+
+`POST /api/v1/tools/resources/upload` 要求活跃用户，以 multipart 的 file 字段提交单个文件。允许 PDF、DOC、DOCX、PPT、PPTX、ZIP 和 MD，文件非空且不超过 50 MiB，文件名限 200 个 ASCII 字母、数字、点、下划线或短横线。服务端保留原始文件名作为展示依据，使用独立文件名写入存储，提交失败时清理本次写入。
+
+成功返回 201 并创建一条 pending 记录，可选字段为 title、description、resource_type（默认 other）和可重复的 tech_tags。省略标题时使用文件名主干。客户端不得再为同一文件调用链接创建接口。原有下载查询对新上传返回 GET /api/v1/tools/resources/{resource_id}/file。文件响应每次重查审核状态，以附件形式返回且不缓存。外部链接沿用原行为。复测用例见 [上传路由与审核](../tests/api/v1/test_resource_upload.py)，其中集成用例需要独立测试 PostgreSQL。
+
 ## 本地契约差异报告
 
 在后端根目录运行 `python tools/scripts/contract/export_openapi.py --check ../openapi.baseline.json`。检查仍忽略 `info.version`，保留原有路由摘要。发现变化后，使用 `vendor/contract.lock.json` 固定的 Python 归档输出 JSON Pointer 与直接引用模型的操作。摘要校验或报告执行失败仍返回 1，基线缺失返回 2。此命令不更新根仓基线。
